@@ -72,3 +72,32 @@ TEST(test_mlinterp, test_2d) {
   delete[] yi;
   delete[] zi;
 }
+
+TEST(test_mlinterp, test_4d_degenerate_axes_origin) {
+  const int nd_nat[] = {1, 1, 30000, 40000};
+  double xd0[] = {0.0};
+  double xd1[] = {0.0};
+  double *xd2 = new double[30000];
+  double *xd3 = new double[40000];
+  for (int i = 0; i < 30000; ++i) {
+    xd2[i] = static_cast<double>(i);
+  }
+  for (int i = 0; i < 40000; ++i) {
+    xd3[i] = static_cast<double>(i);
+  }
+
+  double yd[] = {42.0};
+  double xi[] = {0.0};
+  double yi[] = {0.0};
+
+  interp(nd_nat, 1, yd, yi, xd0, xi, xd1, xi, xd2, xi, xd3, xi);
+  EXPECT_DOUBLE_EQ(yi[0], 42.0);
+
+  const int nd_rnat[] = {30000, 40000, 1, 1};
+  yi[0] = 0.0;
+  interp<rnatord>(nd_rnat, 1, yd, yi, xd2, xi, xd3, xi, xd0, xi, xd1, xi);
+  EXPECT_DOUBLE_EQ(yi[0], 42.0);
+
+  delete[] xd2;
+  delete[] xd3;
+}
