@@ -97,9 +97,9 @@ struct helper<T, T1, T2, Args...> : helper<T, Args...> {
       weight = T(0);
     } else {
       const Index hint = static_cast<Index>(prev_mid);
-      if (hint + 1 < nd0 && xd[hint] <= x && x < xd[hint + 1]) {
+      if (hint < nd0 - 1 && xd[hint] <= x && x < xd[hint + 1]) {
         mid = hint;
-      } else if (hint + 2 < nd0 && xd[hint + 1] <= x && x < xd[hint + 2]) {
+      } else if (hint < nd0 - 2 && xd[hint + 1] <= x && x < xd[hint + 2]) {
         mid = hint + 1;
       } else {
         // Branchless binary search for tick with xd[mid] <= x < xd[mid + 1]
@@ -208,16 +208,20 @@ struct eval_point<T, Index, Dimension, true> {
     T acc = T(0);
     for (std::size_t bitstr = 0; bitstr < Power; ++bitstr) {
       T factor = T(1);
-      Index k = base;
       for (std::size_t i = 0; i < Dimension; ++i) {
         if (bitstr & (std::size_t(1) << i)) {
           factor *= weights[i];
         } else {
-          k += strides[i];
           factor *= one_minus_w[i];
         }
       }
       if (factor > eps) {
+        Index k = base;
+        for (std::size_t i = 0; i < Dimension; ++i) {
+          if (!(bitstr & (std::size_t(1) << i))) {
+            k += strides[i];
+          }
+        }
         acc += factor * yd[k];
       }
     }
@@ -282,8 +286,7 @@ template <typename T, typename Index> struct eval_point<T, Index, 3, true> {
     const Index s0 = strides[0];
     const Index s1 = strides[1];
     const Index s2 = strides[2];
-    const Index base =
-        indices[0] * s0 + indices[1] * s1 + indices[2] * s2;
+    const Index base = indices[0] * s0 + indices[1] * s1 + indices[2] * s2;
     const T w0 = weights[0];
     const T w1 = weights[1];
     const T w2 = weights[2];
@@ -350,6 +353,9 @@ static void interp(const Index *nd, Index ni, const T *yd, T *yi,
                    Args... args) {
   // Cannot have a negative number of points
   assert(ni >= 0);
+  if (ni == 0) {
+    return;
+  }
 
   // Infer dimension from arguments
   static_assert(sizeof...(Args) % 2 == 0, "needs 4+2*Dimension arguments");
